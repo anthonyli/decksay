@@ -1,5 +1,7 @@
 # DeckSay
 
+简体中文 | [English](README.en.md)
+
 **你说想法，Agent 用代码做演示稿。**
 
 DeckSay 是面向技术分享者的开源 Agent skill。提供主题、文档或大纲，就能通过对话组织内容、设计页面和调整图表，得到可持续维护的 HTML 源码与演示文件。有公司模板、大会模板或已有演示稿时，也能沿用其视觉规范。**PPT 模板是可选输入。**
@@ -54,7 +56,14 @@ Keynote 转换需要 macOS、Keynote 和系统自动化权限；转换失败、�
 
 ### 交给你的编程 Agent
 
-下载或克隆项目后，将包含 `SKILL.md`、`scripts/`、`assets/`、`references/` 的目录安装到客户端支持的 skills 位置，安装目录命名为 `decksay`。许可证一并保留。各客户端的 skill 安装位置与调用方式以其文档为准。
+下载或克隆项目：
+
+```sh
+git clone https://github.com/anthonyli/decksay.git
+cd decksay
+```
+
+将包含 `SKILL.md`、`scripts/`、`assets/`、`references/` 的目录安装到客户端支持的 skills 位置，安装目录命名为 `decksay`。许可证一并保留。各客户端的 skill 安装位置与调用方式以其文档为准。
 
 也可以直接在当前项目中告诉 Agent：
 
