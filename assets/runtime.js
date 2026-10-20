@@ -29,7 +29,7 @@
     if (key === "o") return "overview";
     if (key === "n") return "notes";
     if (key === "f") return "fullscreen";
-    if (panel === "notes") return null;
+    if (panel === "notes" && !["arrowleft", "arrowright", "pageup", "pagedown", "home", "end"].includes(key)) return null;
     if (panel === "overview") {
       if (["arrowup", "arrowleft", "pageup"].includes(key)) return "gallery-prev";
       if (["arrowdown", "arrowright", "pagedown"].includes(key)) return "gallery-next";
@@ -55,7 +55,8 @@
   const overview = byId("overview"), notes = byId("notes"), gallery = byId("gallery");
   let selected = 0, previousFocus = null, statusTimer, wheelAt = -Infinity;
 
-  function panel() { return overview.open ? "overview" : notes.open ? "notes" : ""; }
+  function notesOpen() { return notes.dataset.open === "true"; }
+  function panel() { return overview.open ? "overview" : notesOpen() ? "notes" : ""; }
   function resize() {
     const bounds = byId("viewport").getBoundingClientRect();
     const scale = Math.min(bounds.width / data.width, bounds.height / data.height);
@@ -73,31 +74,39 @@
       if (slide.hidden) slide.querySelectorAll("audio,video").forEach(media => media.pause());
     });
     const item = data.slides[state.current];
-    byId("position").textContent = `${state.current + 1} / ${slides.length}`;
-    byId("prev").disabled = state.current === 0;
-    byId("next").disabled = state.current === slides.length - 1;
     byId("cue").textContent = state.cue;
-    byId("cue").hidden = !state.cue;
-    byId("cue-count").textContent = item.cues.length ? `提示 ${state.shown}/${item.cues.length}` : "";
-    byId("next-title").textContent = data.slides[state.current + 1]?.title || "";
+    byId("cue").hidden = !state.cue || notesOpen();
     byId("notes-title").textContent = item.title;
     byId("notes-body").textContent = item.notes || "本页没有讲述备注。";
+    byId("notes-body").scrollTop = 0;
     document.title = `${item.title} · ${data.title}`;
     if (updateHash) {
       try { history.replaceState(null, "", "#slide-" + item.id); } catch (_) { /* Local-file hosts can restrict history. */ }
     }
   }
+  function setNotesOpen(open) {
+    notes.dataset.open = String(open);
+    notes.inert = !open;
+    notes.setAttribute("aria-hidden", String(!open));
+    byId("cue").hidden = !state.cue || open;
+  }
   function closePanels(restore = true) {
     if (overview.open) overview.close();
-    if (notes.open) notes.close();
+    setNotesOpen(false);
     if (restore && previousFocus?.isConnected) previousFocus.focus();
   }
   function toggle(target) {
-    if (target.open) { closePanels(); return; }
+    if (target === notes ? notesOpen() : target.open) { closePanels(); return; }
     if (!panel()) previousFocus = document.activeElement;
     closePanels(false);
-    target.showModal();
-    if (target === overview) { selected = state.current; renderGallery(); }
+    if (target === notes) {
+      setNotesOpen(true);
+      byId("notes-body").scrollTop = 0;
+      notes.focus({preventScroll: true});
+    } else {
+      target.showModal();
+      selected = state.current; renderGallery();
+    }
   }
   function preview(index) {
     const clone = slides[index].cloneNode(true);
@@ -198,13 +207,10 @@
     if (action) { event.preventDefault(); dispatch(action); }
   });
   for (const [id, action] of Object.entries({
-    prev: "prev", next: "next", "open-overview": "overview", "open-notes": "notes",
-    fullscreen: "fullscreen", "gallery-prev": "gallery-prev", "gallery-next": "gallery-next",
+    "gallery-prev": "gallery-prev", "gallery-next": "gallery-next",
   })) byId(id).onclick = () => dispatch(action);
   document.querySelectorAll("[data-close]").forEach(button => { button.onclick = () => closePanels(); });
-  [overview, notes].forEach(dialog => {
-    dialog.addEventListener("cancel", event => { event.preventDefault(); closePanels(); });
-  });
+  overview.addEventListener("cancel", event => { event.preventDefault(); closePanels(); });
   gallery.addEventListener("wheel", event => {
     event.preventDefault();
     if (event.deltaY && performance.now() - wheelAt > 160) {

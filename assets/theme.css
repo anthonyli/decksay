@@ -1,7 +1,14 @@
-/* Replace these sample tokens with values measured from the supplied PPT template. */
-:root { --paper:#fff; --ink:#182b45; --accent:#2466aa; --muted:#61738a; }
+/* With a template, derive tokens from it; otherwise use the user's chosen style.
+   Keep shared tokens at :root: the notes panel lives outside the slide canvas. */
+:root {
+  --paper:#fff; --surround-background:var(--paper); --ink:#182b45; --accent:#2466aa; --muted:#61738a;
+  --deck-font:"PingFang SC","Microsoft YaHei",sans-serif;
+  --notes-background:var(--paper); --notes-ink:var(--ink); --notes-heading:var(--accent);
+  --notes-border:var(--accent); --notes-font:var(--deck-font);
+  --notes-radius:20px; --notes-shadow:0 -8px 32px #0002;
+}
 .slide { padding:90px 110px; background:var(--paper); color:var(--ink);
-  font-family:"PingFang SC","Microsoft YaHei",sans-serif; font-size:30px; line-height:1.5; }
+  font-family:var(--deck-font); font-size:30px; line-height:1.5; }
 .slide h1 { font-size:64px; line-height:1.2; margin:0 0 50px; }
 .slide h2 { font-size:44px; line-height:1.3; }
 .slide p { max-width:1250px; }

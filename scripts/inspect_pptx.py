@@ -38,7 +38,7 @@ def paragraphs(node):
 def inspect(path):
     path = Path(path).resolve()
     if path.suffix.lower() != ".pptx":
-        raise ValueError("This inspector accepts .pptx only; convert legacy .ppt first")
+        raise ValueError("This inspector accepts .pptx only; convert .key with convert_keynote.py or export legacy .ppt first")
     with zipfile.ZipFile(path) as z:
         pres = ET.fromstring(z.read("ppt/presentation.xml"))
         if pres.tag != "{" + NS["p"] + "}presentation":

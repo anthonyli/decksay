@@ -6,25 +6,25 @@
 <style>
 *{box-sizing:border-box} [hidden]{display:none!important}
 :root{--deck-width:{{WIDTH}};--deck-height:{{HEIGHT}}}
-body{margin:0;background:#18222f;color:#e7edf5;font:14px system-ui,sans-serif}
-#viewport{position:fixed;inset:0 0 64px;display:grid;place-items:center;overflow:hidden}
+html,body{width:100%;height:100%;overflow:hidden}
+body{margin:0;background:var(--surround-background,var(--paper,#fff));color:var(--ink,#182b45);font:14px system-ui,sans-serif}
+#viewport{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden}
 #stage{position:relative;flex:none}
 #deck{width:calc(var(--deck-width)*1px);height:calc(var(--deck-height)*1px);transform-origin:0 0}
 .slide{width:100%;height:100%;overflow:hidden;position:relative}
 button{font:inherit;cursor:pointer;color:inherit;background:transparent;border:1px solid #77869a66;border-radius:7px;padding:6px 12px}
 button:focus-visible,a:focus-visible{outline:3px solid #59a9ff;outline-offset:3px}
-#toolbar{position:fixed;bottom:0;left:0;right:0;min-height:64px;padding:10px 18px;display:flex;align-items:center;gap:12px}
-#cue-count{color:#adbbca;font-size:12px;white-space:nowrap}
-#next-title{margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#c7d2de}
-#position{white-space:nowrap;color:#adbbca}
-#cue{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);padding:18px 30px;max-width:min(90vw,900px);border-radius:12px;background:#122236ed;color:white;font-size:clamp(18px,2vw,28px);box-shadow:0 10px 35px #0004;pointer-events:none}
+#cue{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:18px 30px;max-width:min(90vw,900px);border-radius:12px;background:#122236ed;color:white;font-size:clamp(18px,2vw,28px);box-shadow:0 10px 35px #0004;pointer-events:none}
 dialog{color:#21354a;border:1px solid #b3c4d5;border-radius:16px;background:#f5f8fc}
 dialog::backdrop{background:#10203077;backdrop-filter:blur(4px)}
 dialog header{display:flex;align-items:center;justify-content:space-between;gap:14px}
 dialog h2{font-size:20px;margin:0} dialog button{color:#21354a}
-#notes{width:min(720px,92vw);max-height:85vh;padding:24px}
-#notes-body{white-space:pre-wrap;line-height:1.8;font-size:18px}
-#notes small{color:#63758b}
+#notes{position:fixed;z-index:20;left:clamp(12px,2.4vw,48px);right:clamp(12px,2.4vw,48px);bottom:max(16px,env(safe-area-inset-bottom));max-height:45vh;max-height:45dvh;display:flex;flex-direction:column;padding:clamp(16px,2vw,28px);border:1px solid var(--notes-border,var(--accent,#8096ad));border-radius:var(--notes-radius,20px);background:var(--notes-background,var(--paper,#f5f8fc));color:var(--notes-ink,var(--ink,#21354a));font-family:var(--notes-font,var(--deck-font,system-ui,sans-serif));box-shadow:var(--notes-shadow,0 -8px 32px #0002);transform:translateY(calc(100% + 32px + env(safe-area-inset-bottom)));visibility:hidden;pointer-events:none;transition:transform .3s cubic-bezier(.22,1,.36,1),visibility 0s .3s}
+#notes[data-open=true]{transform:translateY(0);visibility:visible;pointer-events:auto;transition:transform .3s cubic-bezier(.22,1,.36,1),visibility 0s}
+#notes header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex:none}
+#notes h2{color:var(--notes-heading,var(--accent,currentColor));font-size:clamp(18px,2vw,26px);margin:0}
+#notes-body{white-space:pre-wrap;line-height:1.8;font-size:clamp(16px,1.8vw,24px);overflow-y:auto;overscroll-behavior:contain;min-height:0;margin:12px 0}
+#notes small{opacity:.7;flex:none}
 #overview{margin:14px auto 14px 14px;width:min(430px,calc(100vw - 28px));height:calc(100dvh - 28px);padding:18px;overflow:hidden}
 #overview[open]{display:flex;flex-direction:column}
 #gallery{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:9px;padding:12px 10px}
@@ -35,26 +35,20 @@ dialog h2{font-size:20px;margin:0} dialog button{color:#21354a}
 .thumb>.slide{position:absolute;left:0;top:0;width:calc(var(--deck-width)*1px);height:calc(var(--deck-height)*1px);transform-origin:0 0}
 .gallery-label{position:absolute;bottom:0;left:0;right:0;background:#f4f8f0ec;padding:3px 8px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#243d59}
 .gallery-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#63758b}
-#status{position:fixed;right:16px;top:16px;background:#122236ed;padding:10px;border-radius:8px}
-@media(max-width:600px){#toolbar{gap:5px;padding:7px;font-size:11px}#toolbar button{padding:5px 7px}#next-title{max-width:20vw}}
+#status{position:fixed;right:16px;top:16px;background:#122236ed;color:white;padding:10px;border-radius:8px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media print{body{background:white}#viewport{position:static;display:block;overflow:visible}#stage{width:auto!important;height:auto!important}#deck{transform:none!important}.slide,.slide[hidden]{display:block!important;break-after:page}#toolbar,#cue,dialog,#status{display:none!important}}
+@media print{html,body{height:auto;overflow:visible}body{background:white}#viewport{position:static;display:block;overflow:visible}#stage{width:auto!important;height:auto!important}#deck{transform:none!important}.slide,.slide[hidden]{display:block!important;break-after:page}#cue,#notes,dialog,#status{display:none!important}}
 </style>
 <style>{{THEME}}</style>
 </head>
 <body>
 <main id="viewport"><div id="stage"><div id="deck">{{SLIDES}}</div></div></main>
-<nav id="toolbar" aria-label="演示控制">
-<span id="cue-count" aria-live="polite"></span><span id="next-title"></span>
-<button type="button" id="prev" aria-label="上一页">←</button><span id="position"></span><button type="button" id="next" aria-label="下一页">→</button>
-<button type="button" id="open-overview" title="目录 O">O</button><button type="button" id="open-notes" title="讲述备注 N">N</button><button type="button" id="fullscreen" title="全屏 F">F</button>
-</nav>
 <aside id="cue" hidden aria-live="polite"></aside>
 <dialog id="overview" aria-labelledby="overview-title">
 <header><h2 id="overview-title">目录</h2><button type="button" data-close>关闭</button></header>
 <div id="gallery"></div><footer class="gallery-footer"><button type="button" id="gallery-prev" aria-label="向前浏览">↑</button><span>边缘翻动 · 中间跳页 · O 关闭</span><button type="button" id="gallery-next" aria-label="向后浏览">↓</button></footer>
 </dialog>
-<dialog id="notes" aria-labelledby="notes-title"><header><h2 id="notes-title"></h2><button type="button" data-close>关闭</button></header><p id="notes-body"></p><small>讲述备注显示在当前屏幕，投屏时观众也可见。N / Esc 关闭。</small></dialog>
+<aside id="notes" aria-labelledby="notes-title" aria-hidden="true" data-open="false" tabindex="-1" inert><header><h2 id="notes-title"></h2><button type="button" data-close>收起</button></header><div id="notes-body" tabindex="0" role="region" aria-label="当前页讲述备注"></div><small>N / Esc 收起 · ← / → 翻页 · 投屏时观众也可见</small></aside>
 <div id="status" role="status" hidden></div>
 <script id="deck-manifest" type="application/json">{{MANIFEST}}</script>
 <script>{{RUNTIME}}</script>

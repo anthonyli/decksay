@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise build integrity and PPTX extraction without opening a browser or office app."""
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -10,6 +11,7 @@ from pathlib import Path
 from build_html import build
 from init_project import init_project
 from inspect_pptx import inspect
+from test_keynote import KeynoteChecks
 
 
 class WorkflowChecks(unittest.TestCase):
@@ -48,6 +50,21 @@ class WorkflowChecks(unittest.TestCase):
         self.edit(lambda d: d["slides"].append(dict(d["slides"][0])))
         with self.assertRaisesRegex(ValueError, "duplicate"):
             build(self.project)
+
+    def test_toolbar_free_generated_shell(self):
+        result, warnings = build(self.project)
+        self.assertEqual(warnings, [])
+        # Validate the actual initialized + built DOM, including keyboard startup.
+        output = self.root / "check.html"
+        output.write_text(result)
+        subprocess.run(["node", str(Path(__file__).with_name("test_runtime.cjs")), str(output)],
+                       check=True, capture_output=True, text=True)
+        # The DOM harness has no CSS layout engine: check the viewport and background contract here.
+        viewport = re.search(r"#viewport\{([^}]+)\}", result)[1]
+        self.assertRegex(viewport, r"(?:^|;)inset:0(?:;|$)")
+        self.assertIn("background:var(--surround-background,var(--paper,#fff))", result)
+        self.assertNotIn("#toolbar", result)
+        self.assertNotIn("bottom:84px", result)
 
     def test_assets_notes_and_containment(self):
         image = self.project / "assets/example.svg"
