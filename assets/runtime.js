@@ -45,7 +45,15 @@
     if (key === "end") return "end";
     return null;
   }
-  if (typeof module !== "undefined" && module.exports) module.exports = {createDeckState, keyAction};
+  function viewportLayout(width, height, baseWidth, baseHeight, mode = "contain") {
+    if (![width, height, baseWidth, baseHeight].every(n => Number.isFinite(n) && n > 0)) return null;
+    const scale = Math.min(width / baseWidth, height / baseHeight);
+    const canvasWidth = mode === "responsive" ? width / scale : baseWidth;
+    const canvasHeight = mode === "responsive" ? height / scale : baseHeight;
+    return {scale, canvasWidth, canvasHeight,
+      stageWidth: canvasWidth * scale, stageHeight: canvasHeight * scale};
+  }
+  if (typeof module !== "undefined" && module.exports) module.exports = {createDeckState, keyAction, viewportLayout};
   if (typeof document === "undefined") return;
 
   const byId = id => document.getElementById(id);
@@ -59,11 +67,13 @@
   function panel() { return overview.open ? "overview" : notesOpen() ? "notes" : ""; }
   function resize() {
     const bounds = byId("viewport").getBoundingClientRect();
-    const scale = Math.min(bounds.width / data.width, bounds.height / data.height);
-    if (!(scale > 0)) return;
-    byId("stage").style.width = data.width * scale + "px";
-    byId("stage").style.height = data.height * scale + "px";
-    byId("deck").style.transform = `scale(${scale})`;
+    const layout = viewportLayout(bounds.width, bounds.height, data.width, data.height, data.viewport);
+    if (!layout) return;
+    byId("stage").style.width = layout.stageWidth + "px";
+    byId("stage").style.height = layout.stageHeight + "px";
+    byId("deck").style.width = layout.canvasWidth + "px";
+    byId("deck").style.height = layout.canvasHeight + "px";
+    byId("deck").style.transform = `scale(${layout.scale})`;
     if (overview.open) renderGallery();
   }
   function render(updateHash = true) {
@@ -129,6 +139,8 @@
       el.setAttribute(attr.name, value);
     }));
     clone.querySelectorAll("style").forEach(el => { el.textContent = rewrite(el.textContent); });
+    // Imported adaptive SVGs can restore their base viewBox and anchors for thumbnails.
+    window.DeckSayLayout?.preparePreview?.(clone);
     return clone;
   }
   function moveGallery(delta) {
@@ -224,5 +236,6 @@
   }
   window.addEventListener("hashchange", followHash);
   window.addEventListener("resize", resize);
+  document.addEventListener("fullscreenchange", resize);
   render(false); followHash(); resize();
 })();

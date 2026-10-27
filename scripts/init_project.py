@@ -17,7 +17,7 @@ def init_project(target, title):
     for name in ("shell.html", "theme.css", "runtime.js"):
         shutil.copyfile(assets / name, source / name)
     deck = {
-        "title": title, "width": 1600, "height": 900,
+        "title": title, "width": 1600, "height": 900, "viewport": "responsive",
         "slides": [
             {"id": "opening", "title": title, "file": "slides/opening.html",
              "notes": "示例讲稿：替换成与本页内容对应的开场与讲述要点。",

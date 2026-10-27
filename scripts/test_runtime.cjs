@@ -3,7 +3,21 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const path = require("node:path");
-const {createDeckState, keyAction} = require("../assets/runtime.js");
+const {createDeckState, keyAction, viewportLayout} = require("../assets/runtime.js");
+for (const [width, height] of [[1920,1080],[1440,900],[1024,768],[2560,1080],[390,844]]) {
+  for (const mode of ["contain", "responsive"]) {
+    const fit = viewportLayout(width,height,1600,900,mode);
+    assert.ok(fit.canvasWidth >= 1600 - 1e-6 && fit.canvasHeight >= 900 - 1e-6);
+    assert.ok(Math.abs(fit.stageWidth / fit.canvasWidth - fit.stageHeight / fit.canvasHeight) < 1e-6,
+      "A single scale preserves text, logos and diagram proportions");
+    if (mode === "responsive") {
+      assert.ok(Math.abs(fit.stageWidth - width) < 1e-6 && Math.abs(fit.stageHeight - height) < 1e-6,
+        "Responsive canvas reaches all viewport edges");
+    } else assert.equal(fit.canvasWidth / fit.canvasHeight, 1600/900);
+  }
+}
+assert.equal(viewportLayout(0,900,1600,900),null);
+assert.equal(viewportLayout(NaN,900,1600,900),null);
 const state = createDeckState([
   {cues: ["问题", "要点"]}, {cues: []}, {cues: ["收束"]},
 ]);
@@ -108,7 +122,9 @@ async function checkDOM() {
     documentElement: {requestFullscreen: async () => { document.fullscreenElement = true; }},
     exitFullscreen: async () => { document.fullscreenElement = null; },
   };
+  let preparedPreviews = 0;
   const context = {document, window: {innerHeight: 1080,
+    DeckSayLayout: {preparePreview() { preparedPreviews++; }},
     addEventListener: (name, handler) => { windowEvents[name] = handler; }},
     history: {replaceState() {}}, location: {hash: ""},
     performance: {now: () => 0}, setTimeout, clearTimeout};
@@ -131,7 +147,7 @@ async function checkDOM() {
   assert.equal(current(), 0);
   assert.equal(get("cue").hidden, true);
   const originalFocus = document.activeElement;
-  press(" ");
+  if (data.slides[0].cues.length) press(" ");
   const cueBeforeNotes = get("cue").textContent;
   press("n");
   assert.equal(get("notes").dataset.open, "true");
@@ -163,6 +179,7 @@ async function checkDOM() {
   assert.equal(get("notes").dataset.open, "false", "Overview replaces notes");
   assert.equal(get("overview").open, true);
   assert.ok(get("gallery").children.some(child => child.dataset.selected === "true"));
+  assert.ok(preparedPreviews > 0, "Preview layout hook runs after cloning");
   press("ArrowRight");
   assert.equal(current(), 0);
   press("Enter");
@@ -188,10 +205,15 @@ async function checkDOM() {
     const w = parseFloat(get("stage").style.width), h = parseFloat(get("stage").style.height);
     const scale = Number(get("deck").style.transform.match(/scale\(([^)]+)\)/)[1]);
     assert.ok(w <= width + 1e-6 && h <= height + 1e-6, "Complete slide fits viewport");
-    assert.ok(Math.abs(w / h - data.width / data.height) < 1e-6, "Aspect ratio preserved");
+    if (data.viewport === "responsive") {
+      assert.ok(Math.abs(w-width)<1e-6 && Math.abs(h-height)<1e-6, "Responsive stage fills both axes");
+    } else assert.ok(Math.abs(w / h - data.width / data.height) < 1e-6, "Fixed canvas aspect ratio preserved");
     assert.ok(Math.abs(w - width) < 1e-6 || Math.abs(h - height) < 1e-6, "Full available viewport used");
-    assert.ok(Math.abs(w - data.width * scale) < 1e-6 && Math.abs(h - data.height * scale) < 1e-6);
+    const cw = parseFloat(get("deck").style.width), ch = parseFloat(get("deck").style.height);
+    assert.ok(Math.abs(w-cw*scale)<1e-6 && Math.abs(h-ch*scale)<1e-6);
+    events.fullscreenchange();
+    assert.equal(parseFloat(get("stage").style.width),w,"Fullscreen events refit the same viewport");
   }
-  console.log("PASS: bottom notes panel, navigation/focus/cue restoration, rapid toggles, F/O/N/Esc integration, contain sizing across five viewport ratios.");
+  console.log("PASS: bottom notes panel, navigation/focus/cue restoration, rapid toggles, F/O/N/Esc integration, viewport sizing, fullscreen refit and uniform scaling across five viewport ratios.");
 }
 checkDOM().catch(error => { console.error(error); process.exitCode = 1; });

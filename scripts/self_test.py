@@ -43,6 +43,17 @@ class WorkflowChecks(unittest.TestCase):
         self.assertNotEqual(subprocess.run([sys.executable, script, str(self.project), "--check"],
                                           capture_output=True).returncode, 0)
 
+    def test_viewport_modes(self):
+        def manifest():
+            result, _ = build(self.project)
+            return json.loads(re.search(r'<script id="deck-manifest"[^>]*>(.*?)</script>', result, re.S)[1])
+        self.assertEqual(manifest()["viewport"], "responsive")
+        self.edit(lambda d: d.pop("viewport"))
+        self.assertEqual(manifest()["viewport"], "contain")
+        self.edit(lambda d: d.update(viewport="stretch"))
+        with self.assertRaisesRegex(ValueError, "viewport"):
+            build(self.project)
+
     def test_missing_target_and_duplicate_ids(self):
         self.edit(lambda d: d["slides"].pop(0))
         with self.assertRaisesRegex(ValueError, "Unknown jump"):

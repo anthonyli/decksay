@@ -32,6 +32,9 @@ def build(project):
         value = deck.get(dimension)
         if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
             raise ValueError(f"{dimension} must be a finite positive number")
+    viewport = deck.get("viewport", "contain")
+    if viewport not in ("contain", "responsive"):
+        raise ValueError("viewport must be contain or responsive")
     ids = []
     for slide in slides:
         sid = slide.get("id", "")
@@ -72,7 +75,7 @@ def build(project):
     if re.search(r"</style", theme, re.I):
         raise ValueError("theme.css contains a closing style tag")
     payload = json.dumps({"title": deck["title"], "width": deck["width"], "height": deck["height"],
-                          "slides": manifest}, ensure_ascii=False).replace("<", "\\u003c")
+                          "viewport": viewport, "slides": manifest}, ensure_ascii=False).replace("<", "\\u003c")
     replacements = {
         "TITLE": html.escape(deck["title"]), "WIDTH": str(deck["width"]),
         "HEIGHT": str(deck["height"]), "SLIDES": "\n".join(sections),
