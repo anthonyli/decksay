@@ -51,7 +51,7 @@ Need PPTX? Rebuild text, shapes, and complex diagrams using a hybrid approach.
 
 This is an **agent skill with build utilities**. It is not a one-command, lossless converter for arbitrary presentations, and it does not bundle a universal PPTX exporter. Output quality depends on the agent's model, template interpretation, source materials, and slide-by-slide review. Structural checks do not establish visual fidelity.
 
-Keynote conversion requires macOS, Keynote, and system automation permissions. Export errors, timeouts, corrupt output, or a slide-count mismatch stop the conversion; partial files are not delivered as finished output. Differences in the number of slides with notes or hidden slides produce warnings. On other systems, use a manually exported PPTX. See the [Keynote input guide (Chinese)](references/keynote-workflow.md).
+Keynote conversion requires macOS, Keynote, and system automation permissions. Export errors, timeouts, corrupt output, or a slide-count mismatch stop the conversion; partial files are not delivered as finished output. Differences in the number of slides with notes or hidden slides produce warnings. On other systems, use a manually exported PPTX. See the [Keynote input guide (Chinese)](references/routes/keynote.md).
 
 ## Getting started
 
@@ -113,7 +113,7 @@ Default presentation controls:
 
 There is no persistent bottom toolbar. The notes panel slides up from the bottom; left/right navigation remains available while it is open, with notes updating to match the slide. Long notes scroll inside the panel. Notes and cues appear on the current screen and are visible to the audience when projected. Offline use requires resources to be embedded or supplied locally; check external fonts, scripts, and video separately.
 
-With a template, the notes panel follows its theme. Without one, it follows the user's requested style. If no style is specified, it stays consistent with the slide content, including colors, typography, borders, and corner shapes.
+Notes, the overview, cues, and fullscreen error messages use the same neutral styling across decks. Each preview retains the slide design, with its number and title beside it. Select a slide with the arrow keys and press Enter to jump. To update a copy of an older deck, follow the [controls upgrade guide (Chinese)](references/common/controls.md#只改界面或升级旧稿).
 
 ## Optional: edit visually with PageOn
 
@@ -128,7 +128,11 @@ Example request:
 
 > Use PageOn MCP's free standard enhancement on `work/my-talk/dist/index.html`. You may send this file to PageOn. Keep the original and save the enhanced result as `index.editable.html`. Do not use paid features.
 
-Edits saved in PageOn do not automatically update the source files. Merge approved edits back into source before asking the agent to rebuild. See the [PageOn integration guide (Chinese)](references/pageon-editing.md) for the workflow, recovery, and compatibility checks.
+Edits saved in PageOn do not automatically update the source files. Merge approved edits back into source before asking the agent to rebuild. See the [PageOn integration guide (Chinese)](references/tools/pageon.md) for the workflow, recovery, and compatibility checks.
+
+## Archiving completed decks
+
+Specify the project and versions to archive. DeckSay keeps finished HTML files under `archive/YYYY-MM-DD/<project>/`, including playback and editable copies and linked decks. Original slides and recordings can be kept separately under `private/<project>/`. Check file integrity, media, and links between decks before any authorized cleanup. See the [archiving guide (Chinese)](references/common/archiving.md).
 
 ## Project structure and validation
 
@@ -136,7 +140,7 @@ Edits saved in PageOn do not automatically update the source files. Merge approv
 SKILL.md       Agent entry point and workflow
 assets/        HTML shell, styles, runtime, and Keynote export script
 scripts/       Initialization, builds, PPTX inspection, Keynote conversion, and tests
-references/    Detailed HTML, PPTX, Keynote, and PageOn guidance
+references/    common/ controls and checks, routes/ workflows, tools/ integrations
 ```
 
 The skill entry point and detailed reference guides are currently written in Chinese. This English README covers setup, usage, capabilities, and limits.

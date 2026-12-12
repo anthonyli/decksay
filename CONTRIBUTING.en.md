@@ -29,9 +29,9 @@ Add validation appropriate to your change:
 | Change | What to verify |
 |---|---|
 | Builder or input parsing | Slide order, resource paths, notes mapping, and clear failure messages |
-| Runtime or styling | F/O/N/Space, input focus, overview, and viewport sizes; visually inspect screenshots for visual changes |
+| Runtime or styling | Check F/O/N/Space, focus, and viewport sizes. Compare light and dark decks in screenshots. The [controls (Chinese)](references/common/controls.md) should look consistent while previews retain slide styling. |
 | Keynote conversion | Originals stay untouched, failed exports are not published, and slide counts are checked; state whether you tested a real `.key` file |
-| Skill or reference documentation | Instructions are actionable, links work, and capability claims are accurate |
+| Skill or reference documentation | Guides are reachable from SKILL.md, links resolve in a standalone installation, and capabilities are described accurately. |
 | PageOn integration guidance | Preserve originals, save the complete result separately, and check editing/save/reopen behavior; make external processing and paid authorization clear |
 
 Documentation-only changes do not need new behavior tests. Do not describe mocked tests, file generation, or structural checks as visual review, real conversion validation, or playback acceptance.
@@ -40,7 +40,7 @@ Documentation-only changes do not need new behavior tests. Do not describe mocke
 
 Explain the problem, resulting behavior, validation performed, and any unverified boundaries in your pull request. Use public, reusable examples. Do not include private conversation IDs, machine-specific absolute paths, or real credentials.
 
-Directories such as `demo/`, `work/`, `outputs/`, and `private/` hold local materials or generated files and are ignored by default. Public test fixtures with clear redistribution permission may go in a dedicated test directory, with their source and license documented. Do not force-add private templates from ignored directories.
+Use `work/` and `outputs/` for production and delivery, `archive/` for [finished HTML decks (Chinese)](references/common/archiving.md) organized by date and project, and `private/` for original private materials. Git ignores all four by default. Public test fixtures with clear redistribution permission may go in a dedicated test directory, with their source and license documented. Do not force-add private templates from ignored directories.
 
 Rebuild affected presentations after changing their source; existing HTML files do not update automatically. Merge manual edits from PageOn-enhanced files back into source before rebuilding to avoid losing them.
 

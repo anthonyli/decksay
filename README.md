@@ -50,7 +50,7 @@ DeckSay 是面向技术分享者的开源 Agent skill。提供主题、文档或
 
 这是 **Agent skill 加构建工具**。它没有一条命令就能无损重建任意 PPT 的转换引擎，也未附带通用 PPTX 导出器。输出质量取决于 Agent 的模型能力、模板解析、素材质量和逐页核对；结构检查通过不等于视觉还原完成。
 
-Keynote 转换需要 macOS、Keynote 和系统自动化权限；转换失败、超时、文件损坏或页数不一致时停止该转换，不把部分文件作为成品。备注或隐藏页数量差异会给出警告。其他系统可使用手动导出的 PPTX。详见 [Keynote 输入说明](references/keynote-workflow.md)。
+Keynote 转换需要 macOS、Keynote 和系统自动化权限；转换失败、超时、文件损坏或页数不一致时停止该转换，不把部分文件作为成品。备注或隐藏页数量差异会给出警告。其他系统可使用手动导出的 PPTX。详见 [Keynote 输入说明](references/routes/keynote.md)。
 
 ## 开始使用
 
@@ -112,7 +112,7 @@ HTML 默认支持：
 
 默认不显示常驻底部工具栏。完整提示稿从底部向上滑入，展开时仍可左右翻页，讲稿随页面更新；长稿可在面板内滚动。备注与提示显示在当前屏幕，投屏时观众可见。资源全部内联或随包提供后才能离线使用；外部字体、脚本、视频需要另外核对。
 
-提示稿主题有模板时跟随模板，无模板时按用户指定风格设计；未指定时与正文保持一致，包括配色、字体、边框和圆角。
+讲稿、目录、逐条提示和全屏失败提示使用固定的黑白灰界面。目录保留原稿缩略图，页码和标题放在图旁。用方向键选页，按 Enter 跳转。已有项目可按[放映界面升级说明](references/common/controls.md#只改界面或升级旧稿)在副本中合并新外壳与运行脚本。
 
 ## 可选：用 PageOn 在页面里编辑
 
@@ -127,7 +127,11 @@ HTML 默认支持：
 
 > 使用 PageOn MCP 的免费标准增强处理 `work/my-talk/dist/index.html`，允许将该文件发送到 PageOn。保留原文件，增强结果另存为 `index.editable.html`，不使用付费功能。
 
-PageOn 保存的修改不会自动更新本项目源码。下次让 Agent 修改或重建前，应先合并已确认的页面编辑。接入步骤、失败处理与兼容性检查见 [PageOn 可选增强](references/pageon-editing.md)。
+PageOn 保存的修改不会自动更新本项目源码。下次让 Agent 修改或重建前，应先合并已确认的页面编辑。接入步骤、失败处理与兼容性检查见 [PageOn 可选增强](references/tools/pageon.md)。
+
+## 归档成稿
+
+需要归档时，指定项目和要保留的版本。DeckSay 将完成的 HTML 放入 `archive/YYYY-MM-DD/<项目>/`，保留放映版、可编辑版和演示中关联的独立 HTML。原始 PPT 和录音等私有材料可另存到 `private/<项目>/`。归档前后核对文件、媒体和跨稿链接，清理范围遵循用户授权。详见[项目归档](references/common/archiving.md)。
 
 ## 项目结构与验证
 
@@ -135,7 +139,7 @@ PageOn 保存的修改不会自动更新本项目源码。下次让 Agent 修改
 SKILL.md       Agent 入口与工作流
 assets/        HTML 外壳、样式、运行时和 Keynote 导出脚本
 scripts/       初始化、构建、PPTX 检查、Keynote 转换与自测
-references/    HTML、PPTX、Keynote、PageOn 的具体约定
+references/    common/ 放映与验收，routes/ 制作与转换，tools/ 可选工具
 ```
 
 ```sh

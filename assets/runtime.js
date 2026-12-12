@@ -85,8 +85,13 @@
     });
     const item = data.slides[state.current];
     byId("cue").textContent = state.cue;
-    byId("cue").hidden = !state.cue || notesOpen();
+    byId("cue").hidden = !state.cue || !!panel();
+    byId("cue").scrollTop = 0;
     byId("notes-title").textContent = item.title;
+    byId("notes-title").title = item.title;
+    byId("notes-count").textContent = `${state.current + 1} / ${slides.length}`;
+    byId("notes-prev").disabled = state.current === 0;
+    byId("notes-next").disabled = state.current === slides.length - 1;
     byId("notes-body").textContent = item.notes || "本页没有讲述备注。";
     byId("notes-body").scrollTop = 0;
     document.title = `${item.title} · ${data.title}`;
@@ -112,10 +117,12 @@
     if (target === notes) {
       setNotesOpen(true);
       byId("notes-body").scrollTop = 0;
-      notes.focus({preventScroll: true});
+      byId("notes-body").focus({preventScroll: true});
     } else {
+      byId("cue").hidden = true;
+      byId("overview-count").textContent = slides.length + " 页";
       target.showModal();
-      selected = state.current; renderGallery();
+      selected = state.current; renderGallery(true);
     }
   }
   function preview(index) {
@@ -148,33 +155,36 @@
     renderGallery(true);
   }
   function renderGallery(focus = false) {
-    const count = window.innerHeight < 760 ? 3 : 5, half = Math.floor(count / 2);
-    const height = Math.max(30, (gallery.clientHeight - 24 - 9 * (count - 1)) / count);
-    const width = Math.max(30, Math.min(gallery.clientWidth - 20, height * data.width / data.height));
+    const count = Math.min(slides.length, window.innerHeight < 410 ? 1 : window.innerHeight < 760 ? 3 : 5);
+    // Center the selection when possible, filling the rail at the ends of a deck.
+    const start = Math.max(0, Math.min(slides.length - count, selected - Math.floor(count / 2)));
+    focus = focus || gallery.contains(document.activeElement);
+    gallery.style.setProperty("--rows", count);
+    const height = Math.max(1, gallery.clientHeight / count - 20);
+    const width = Math.min(gallery.clientWidth * .48, height * data.width / data.height);
     gallery.replaceChildren();
-    for (let offset = -half; offset <= half; offset++) {
-      const index = selected + offset;
-      if (index < 0 || index >= slides.length) {
-        const empty = document.createElement("div");
-        empty.style.height = width * data.height / data.width + "px";
-        empty.style.flex = "none"; empty.setAttribute("aria-hidden", "true"); gallery.append(empty);
-        continue;
-      }
+    for (let index = start; index < start + count; index++) {
+      const offset = index - selected;
       const button = document.createElement("button"), thumb = document.createElement("div");
       button.type = "button"; button.className = "gallery-card";
-      button.style.width = width + "px"; button.style.margin = "0 auto";
       button.dataset.selected = String(offset === 0);
-      button.setAttribute("aria-label", `${index + 1}. ${data.slides[index].title}${offset ? "，点击浏览" : "，点击跳页"}`);
+      button.title = data.slides[index].title;
+      button.setAttribute("aria-label", `第 ${index + 1} 页，${button.title}${offset ? "，选择" : "，跳转"}`);
       if (index === state.current) button.setAttribute("aria-current", "page");
-      thumb.className = "thumb";
+      thumb.className = "thumb"; thumb.style.width = width + "px";
       const clone = preview(index); clone.style.transform = `scale(${width / data.width})`;
       thumb.append(clone); button.append(thumb);
       const label = document.createElement("span");
-      label.className = "gallery-label"; label.textContent = `${index + 1}. ${data.slides[index].title}`;
+      label.className = "gallery-label";
+      const number = document.createElement("span"), title = document.createElement("span");
+      number.className = "gallery-number";
+      number.textContent = String(index + 1).padStart(2, "0") + (index === state.current ? "　当前页" : "");
+      title.className = "gallery-title"; title.textContent = button.title;
+      label.append(number, title);
       button.append(label);
       button.onclick = () => {
-        if (offset) moveGallery(Math.sign(offset));
-        else { state.go(index); render(); closePanels(); }
+        if (offset) moveGallery(offset);
+        else dispatch("gallery-go");
       };
       gallery.append(button);
     }
@@ -215,11 +225,13 @@
     const path = event.composedPath();
     const editable = path.some(el => el.isContentEditable || el.matches?.("input,textarea,select,[role=textbox]"));
     const native = path.some(el => el.matches?.("button,a[href],audio,video,[role=button]"));
-    const action = keyAction(event, panel(), editable, native);
+    // Panel navigation buttons keep Space/Enter activation and allow slide arrow keys.
+    const action = keyAction(event, panel(), editable, native && !path.includes(notes));
     if (action) { event.preventDefault(); dispatch(action); }
   });
   for (const [id, action] of Object.entries({
-    "gallery-prev": "gallery-prev", "gallery-next": "gallery-next",
+    "gallery-prev": "gallery-prev", "gallery-next": "gallery-next", "gallery-go": "gallery-go",
+    "notes-prev": "prev", "notes-next": "next",
   })) byId(id).onclick = () => dispatch(action);
   document.querySelectorAll("[data-close]").forEach(button => { button.onclick = () => closePanels(); });
   overview.addEventListener("cancel", event => { event.preventDefault(); closePanels(); });

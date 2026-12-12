@@ -8,10 +8,38 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 from build_html import build
 from init_project import init_project
 from inspect_pptx import inspect
 from test_keynote import KeynoteChecks
+
+
+class SkillChecks(unittest.TestCase):
+    def test_local_links_and_reachable_guides(self):
+        root = Path(__file__).resolve().parents[1]
+        entry = root / "SKILL.md"
+        packaged = [root / name for name in ("references", "assets", "scripts")]
+        pending, visited = {entry}, set()
+        while pending:
+            doc = pending.pop()
+            visited.add(doc)
+            # Inline Markdown links outside fenced examples and code spans.
+            prose = re.sub(r"^```.*?^```[^\n]*|`[^`\n]+`", "", doc.read_text(), flags=re.M | re.S)
+            for href in re.findall(r"\]\(([^\s)]+)", prose):
+                link = urlsplit(href)
+                if link.scheme or link.netloc or not link.path:
+                    continue
+                path = Path(unquote(link.path))
+                target = (doc.parent / path).resolve()
+                where = f"{doc.relative_to(root)} -> {href}"
+                self.assertFalse(path.is_absolute(), where)
+                self.assertTrue(target == entry or any(target.is_relative_to(d) for d in packaged), where)
+                self.assertTrue(target.is_file(), where)
+                if target.suffix == ".md" and target not in visited:
+                    pending.add(target)
+        missing = set((root / "references").rglob("*.md")) - visited
+        self.assertFalse(missing, f"Unreachable from SKILL.md: {missing}")
 
 
 class WorkflowChecks(unittest.TestCase):

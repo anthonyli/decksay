@@ -61,6 +61,9 @@ assert.equal(key("ArrowRight", "notes"), "next");
 assert.equal(key("ArrowLeft", "notes"), "prev");
 assert.equal(key("PageDown", "notes"), "next");
 assert.equal(key("ArrowRight", "notes", true), null);
+assert.equal(key(" ", "notes", false, true), null);
+assert.equal(key("Enter", "notes", false, true), null);
+assert.equal(key("ArrowRight", "notes", false, true), null);
 assert.equal(key("Enter", "overview", false, true), null);
 assert.equal(key("Escape", "notes"), "close");
 assert.equal(key(" ", "", false, true), null);
@@ -79,14 +82,15 @@ async function checkDOM() {
   const data = rawManifest.includes("{{MANIFEST}}")
     ? {title: "演示", width: 1600, height: 900,
       slides: [{id: "one", title: "第一页", notes: "完整备注", cues: ["提示一", "提示二"]},
-        {id: "two", title: "第二页", notes: "", cues: []}]}
+        ...Array.from({length: 6}, (_, i) => ({id: "s" + i, title: "第" + (i+2) + "页", notes: "", cues: []}))]}
     : JSON.parse(rawManifest);
   const elements = new Map(), events = {}, windowEvents = {};
   let bounds = {width: 1920, height: 1080};
   let document;
   class Element {
     constructor() {
-      this.style = {}; this.dataset = {}; this.children = []; this.attributes = [];
+      this.style = {setProperty(name, value) { this[name] = value; }};
+      this.dataset = {}; this.children = []; this.attributes = [];
       this.open = false; this.isConnected = true; this.clientWidth = 390; this.clientHeight = 800;
     }
     setAttribute(name, value) { this[name] = value; }
@@ -95,7 +99,8 @@ async function checkDOM() {
     querySelectorAll() { return []; }
     querySelector() { return this.children.find(child => child.dataset.selected === "true"); }
     getBoundingClientRect() { return bounds; }
-    append(child) { this.children.push(child); }
+    contains(child) { return this.children.includes(child); }
+    append(...children) { this.children.push(...children); }
     replaceChildren() { this.children = []; }
     cloneNode() { return new Element(); }
     addEventListener() {}
@@ -153,14 +158,22 @@ async function checkDOM() {
   assert.equal(get("notes").dataset.open, "true");
   assert.equal(get("notes").inert, false);
   assert.equal(get("notes")["aria-hidden"], "false");
+  assert.equal(document.activeElement, get("notes-body"), "Long notes can scroll from the keyboard");
   assert.equal(get("cue").hidden, true);
   assert.equal(get("notes-body").textContent, data.slides[0].notes || "本页没有讲述备注。");
+  assert.equal(get("notes-count").textContent, "1 / " + data.slides.length);
+  assert.equal(get("notes-prev").disabled, true);
+  assert.equal(get("notes-next").disabled, false);
   press(" ");
   assert.equal(current(), 0, "Space does not advance behind notes");
   press("n");
   assert.equal(document.activeElement, originalFocus, "Closing notes restores focus");
   assert.equal(get("cue").textContent, cueBeforeNotes);
   assert.equal(get("cue").hidden, !cueBeforeNotes);
+  press("o");
+  assert.equal(get("cue").hidden, true, "The overview hides the active cue");
+  press("Escape");
+  assert.equal(get("cue").hidden, !cueBeforeNotes, "Canceling the overview restores the cue");
   press("n");
   get("notes-body").scrollTop = 200;
   press("ArrowRight");
@@ -169,6 +182,11 @@ async function checkDOM() {
   assert.equal(get("notes-title").textContent, data.slides[1].title);
   assert.equal(get("notes-body").textContent, data.slides[1].notes || "本页没有讲述备注。");
   assert.equal(get("notes-body").scrollTop, 0);
+  get("notes-prev").onclick();
+  assert.equal(current(), 0);
+  get("notes-next").onclick();
+  assert.equal(current(), 1);
+  assert.equal(get("notes-count").textContent, "2 / " + data.slides.length);
   press("ArrowLeft");
   press("n");
   assert.equal(get("notes").dataset.open, "false");
@@ -178,12 +196,43 @@ async function checkDOM() {
   press("o");
   assert.equal(get("notes").dataset.open, "false", "Overview replaces notes");
   assert.equal(get("overview").open, true);
-  assert.ok(get("gallery").children.some(child => child.dataset.selected === "true"));
+  const cards = () => get("gallery").children;
+  const selected = () => cards().find(child => child.dataset.selected === "true");
+  assert.equal(get("overview-count").textContent, data.slides.length + " 页");
+  assert.equal(cards().length, Math.min(5, data.slides.length));
+  assert.equal(selected(), cards()[0], "No empty slots above the first slide");
+  assert.equal(document.activeElement, selected(), "Enter activates the selected preview on open");
+  assert.equal(selected()["aria-current"], "page");
+  const [thumb, label] = selected().children;
+  assert.equal(thumb.className, "thumb");
+  assert.equal(label.children[1].textContent, data.slides[0].title, "Title is separate from the thumbnail");
   assert.ok(preparedPreviews > 0, "Preview layout hook runs after cloning");
+  press("End");
+  assert.equal(selected(), cards()[cards().length - 1], "No empty slots after the last slide");
+  assert.equal(get("gallery-next").disabled, true);
+  for (const [height, count] of [[620, 3], [320, 1], [1080, 5]]) {
+    context.window.innerHeight = height;
+    windowEvents.resize();
+    assert.equal(cards().length, Math.min(count, data.slides.length));
+    assert.equal(document.activeElement, selected(), "Resize preserves gallery focus");
+  }
+  press("Home");
+  const last = cards().length - 1;
+  cards()[last].onclick();
+  assert.equal(selected().title, data.slides[last].title);
+  assert.equal(current(), 0, "Previewing a slide does not navigate");
+  get("gallery-go").onclick();
+  assert.equal(current(), last);
+  assert.equal(document.activeElement, originalFocus);
+  press("Home");
+  press("o");
   press("ArrowRight");
   assert.equal(current(), 0);
-  press("Enter");
+  selected().onclick();
   assert.equal(current(), 1);
+  assert.equal(get("overview").open, false);
+  press("o"); press("ArrowLeft"); press("Enter");
+  assert.equal(current(), 0);
   assert.equal(get("overview").open, false);
   press("o"); press("o");
   assert.equal(get("overview").open, false);

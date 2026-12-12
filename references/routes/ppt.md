@@ -2,13 +2,21 @@
 
 ## 输入检查
 
-Apple Keynote `.key` 文件/包目录先按 [Keynote 输入](keynote-workflow.md) 用 `convert_keynote.py` 导出为 PPTX。原 `.key` 保留为内容依据，导出的 PPTX 接下面的结构检查和混合转换。
+Apple Keynote `.key` 文件/包目录先按 [Keynote 输入](keynote.md) 用 `convert_keynote.py` 导出为 PPTX。原 `.key` 保留为内容依据，导出的 PPTX 接下面的结构检查和混合转换。
+
+将 `<skill>` 换成实际技能目录，用本次输入生成结构清单。
+
+```sh
+python3 <skill>/scripts/inspect_pptx.py /absolute/template.pptx --output /absolute/work/template-audit.json
+```
 
 `inspect_pptx.py` 通过 OOXML 提取实际放映顺序、尺寸、页面文本、演讲者备注、版式关联和媒体关系。它可协助内容盘点，但不解析完整母版继承、渲染位置、图表数据、组合变换或动画。对隐藏页单独记录，不自动丢弃。PPTX 的 slide 文件编号不一定等于放映顺序。
 
-使用本次可用的演示稿工具导入和检查模板。阅读当前工具文档，不把历史构建脚本中某个版本的 API 写成永久依赖。若要使用 `@oai/artifact-tool`，先通过工作区依赖工具获取 Node 和依赖路径。
+使用本次可用的演示稿工具导入和检查模板。使用 Presentations 技能时读取其本地实现文档，遵循用户指定的本地输出和混合可编辑策略。阅读当前工具文档，不把历史构建脚本中某个版本的 API 写成永久依赖。若要使用 `@oai/artifact-tool`，先通过工作区依赖工具获取 Node 和依赖路径。
 
 旧 `.ppt` 是二进制格式：保留原件，经已安装的办公软件或受支持的转换器另存为 `.pptx`，检查页数、备注和图像。无可用转换器时明确缺口，不把它当 ZIP 解压，也不伪造输出。
+
+记录源页面 ID、目标页面、所用版式或组件、备注、媒体和转换方式的逐页对应关系。HTML 转 PPTX 时按用户指定的最终 HTML 核对正文、截图、讲述提示和备注，PPT 模板提供母版、字体、配色及相似图示组件。输出 HTML 时，完成模板检查后转到[HTML 构建](html.md#项目与构建)。
 
 ## 模板复用
 

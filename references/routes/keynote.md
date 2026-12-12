@@ -4,7 +4,7 @@
 
 ## 环境与调用
 
-自动转换需要 macOS、`osascript` 和安装在 `/Applications` 或 `~/Applications` 的 Keynote。先检查：
+自动转换需要 macOS、`osascript` 和安装在 `/Applications` 或 `~/Applications` 的 Keynote。先将 `<skill>` 换成实际技能目录，运行环境检查。
 
 ```sh
 python3 <skill>/scripts/convert_keynote.py /absolute/talk.key \
@@ -28,8 +28,8 @@ python3 <skill>/scripts/convert_keynote.py /absolute/talk.key \
 
 - 页数不同或 PPTX 无法解析：视为转换失败，不发布目标。
 - 有备注页数或隐藏页数不同：返回警告，逐页核对；不能把数量相同当作备注文字或页面对应关系完全一致。
-- `.key → HTML`：以原稿内容为准，从已检查的 PPTX 建立页面映射和 HTML 源码，然后用 `build_html.py` 生成。
-- `.key → PPTX`：可交付原生导出结果；如还需套模板，再按 [PPT 工作流](ppt-workflow.md) 处理。
+- `.key → HTML`：以原稿内容为准，从已检查的 PPTX 建立页面映射和 HTML 源码，然后按 [HTML 构建](html.md#项目与构建)生成。
+- `.key → PPTX`：可交付原生导出结果；如还需套模板，再按 [PPT 工作流](ppt.md) 处理。
 - Keynote 中的字体、图表、透明渐变、媒体、Magic Move 与其他动画可能在导出中变化。按本次交付要求核对这些区域；结构校验不等于视觉或播放验收。复杂区域仍按混合策略处理，不能默认整页截图。
 - 若用户只要求 HTML，PPTX 是工作中间文件，不必额外交付。
 
