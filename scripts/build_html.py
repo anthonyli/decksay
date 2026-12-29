@@ -22,7 +22,7 @@ def contained(root, name):
 def build(project):
     project = Path(project).resolve()
     source = project / "source"
-    deck = json.loads((source / "deck.json").read_text())
+    deck = json.loads((source / "deck.json").read_text(encoding="utf-8"))
     slides = deck.get("slides")
     if not isinstance(slides, list) or not slides:
         raise ValueError("slides must be a non-empty list")
@@ -62,14 +62,14 @@ def build(project):
 
     sections, manifest = [], []
     for i, slide in enumerate(slides):
-        body = TOKEN.sub(substitute, contained(source, slide["file"]).read_text())
+        body = TOKEN.sub(substitute, contained(source, slide["file"]).read_text(encoding="utf-8"))
         active = "" if i == 0 else ' hidden inert aria-hidden="true"'
         sections.append(
             f'<section class="slide" id="slide-{slide["id"]}" data-slide-id="{slide["id"]}"{active}>'
             + body + "</section>")
         manifest.append({k: slide.get(k, [] if k == "cues" else "") for k in ("id", "title", "notes", "cues")})
-    theme = TOKEN.sub(substitute, (source / "theme.css").read_text())
-    runtime = (source / "runtime.js").read_text()
+    theme = TOKEN.sub(substitute, (source / "theme.css").read_text(encoding="utf-8"))
+    runtime = (source / "runtime.js").read_text(encoding="utf-8")
     if re.search(r"</script", runtime, re.I):
         raise ValueError("runtime.js contains a closing script tag")
     if re.search(r"</style", theme, re.I):
@@ -81,7 +81,7 @@ def build(project):
         "HEIGHT": str(deck["height"]), "SLIDES": "\n".join(sections),
         "THEME": theme, "MANIFEST": payload, "RUNTIME": runtime,
     }
-    shell = (source / "shell.html").read_text()
+    shell = (source / "shell.html").read_text(encoding="utf-8")
     for token in replacements:
         if f"{{{{{token}}}}}" not in shell:
             raise ValueError(f"shell.html missing token: {token}")
@@ -104,7 +104,7 @@ def main():
         result, warnings = build(args.project)
         output = Path(args.output).resolve() if args.output else Path(args.project).resolve() / "dist/index.html"
         if args.check:
-            if not output.exists() or output.read_text() != result:
+            if not output.exists() or output.read_text(encoding="utf-8") != result:
                 raise ValueError(f"Output is missing or stale: {output}")
             print(f"PASS: source and output match: {output}")
         else:
@@ -112,7 +112,7 @@ def main():
             if output.is_relative_to(project / "source") or output.is_relative_to(project / "assets"):
                 raise ValueError("Output must not overwrite source or assets")
             output.parent.mkdir(parents=True, exist_ok=True)
-            output.write_text(result)
+            output.write_text(result, encoding="utf-8")
             print(f"Built: {output}")
         if warnings:
             print("Review non-inlined resources: " + ", ".join(warnings))
