@@ -56,7 +56,7 @@ def inspect(path):
                     note = ET.fromstring(z.read(rel["target"]))
                     for shape in note.findall(".//p:sp", NS):
                         ph = shape.find("p:nvSpPr/p:nvPr/p:ph", NS)
-                        if ph is None or ph.get("type") not in ("sldImg", "sldNum", "dt", "hdr", "ftr"):
+                        if ph is not None and ph.get("type") == "body":
                             note_text.extend(paragraphs(shape))
             pages.append({
                 "order": index, "part": part, "hidden": root.get("show") in ("0", "false"),

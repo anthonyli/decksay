@@ -10,6 +10,7 @@ import zipfile
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from build_html import build
+from convert_keynote import validate_export
 from init_project import init_project
 from inspect_pptx import inspect
 from test_keynote import KeynoteChecks
@@ -131,7 +132,7 @@ class WorkflowChecks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "positive"):
             build(self.project)
 
-    def test_pptx_order_notes_and_hidden_slides(self):
+    def pptx_with_notes(self, note, decorated=False):
         pptx = self.root / "example.pptx"
         p = "http://schemas.openxmlformats.org/presentationml/2006/main"
         a = "http://schemas.openxmlformats.org/drawingml/2006/main"
@@ -142,7 +143,8 @@ class WorkflowChecks(unittest.TestCase):
                 f'<Relationship Id="{rid}" Type="{r}/{kind}" Target="{target}"/>'
                 for rid, kind, target in items) + "</Relationships>"
         def shape(text, ph=""):
-            return f'<p:sp><p:nvSpPr><p:nvPr>{ph}</p:nvPr></p:nvSpPr><p:txBody><a:p><a:r><a:t>{text}</a:t></a:r></a:p></p:txBody></p:sp>'
+            run = f'<a:r><a:t>{text}</a:t></a:r>' if text else ""
+            return f'<p:sp><p:nvSpPr><p:nvPr>{ph}</p:nvPr></p:nvSpPr><p:txBody><a:p>{run}</a:p></p:txBody></p:sp>'
         with zipfile.ZipFile(pptx, "w") as z:
             z.writestr("ppt/presentation.xml", f'<p:presentation xmlns:p="{p}" xmlns:r="{r}"><p:sldIdLst><p:sldId id="22" r:id="second"/><p:sldId id="11" r:id="first"/></p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/></p:presentation>')
             z.writestr("ppt/_rels/presentation.xml.rels", rels([
@@ -150,15 +152,31 @@ class WorkflowChecks(unittest.TestCase):
             for i in (1, 2):
                 z.writestr(f"ppt/slides/slide{i}.xml", f'<p:sld xmlns:p="{p}" xmlns:a="{a}" show="{i-1}"><p:cSld><p:spTree>{shape(f"Page {i}")}</p:spTree></p:cSld></p:sld>')
             z.writestr("ppt/slides/_rels/slide2.xml.rels", rels([("note", "notesSlide", "../notesSlides/notesSlide2.xml")]))
-            body = shape("讲述备注", '<p:ph type="body"/>')
+            body = shape(note, '<p:ph type="body"/>') if note is not None else ""
+            label = shape("Workshop handout") if decorated else ""
             number = shape("99", '<p:ph type="sldNum"/>')
-            z.writestr("ppt/notesSlides/notesSlide2.xml", f'<p:notes xmlns:p="{p}" xmlns:a="{a}"><p:cSld><p:spTree>{body}{number}</p:spTree></p:cSld></p:notes>')
-        audit = inspect(pptx)
+            z.writestr("ppt/notesSlides/notesSlide2.xml", f'<p:notes xmlns:p="{p}" xmlns:a="{a}"><p:cSld><p:spTree>{body}{label}{number}</p:spTree></p:cSld></p:notes>')
+        return pptx
+
+    def test_pptx_order_notes_and_hidden_slides(self):
+        audit = inspect(self.pptx_with_notes("讲述备注"))
         self.assertEqual(audit["slide_count"], 2)
         self.assertEqual(audit["slides"][0]["texts"], ["Page 2"])
         self.assertEqual(audit["slides"][0]["notes"], ["讲述备注"])
         self.assertFalse(audit["slides"][0]["hidden"])
         self.assertTrue(audit["slides"][1]["hidden"])
+
+    def test_decorative_text_does_not_count_as_speaker_notes(self):
+        for body, expected in (("Speaker cue", ["Speaker cue"]), ("", []), (None, [])):
+            with self.subTest(body=body):
+                pptx = self.pptx_with_notes(body, decorated=True)
+                _, audit, warnings = validate_export(pptx, "2\t1\t1")
+                self.assertEqual(audit["slides"][0]["notes"], expected)
+                if expected:
+                    self.assertEqual(warnings, [])
+                else:
+                    self.assertEqual(len(warnings), 1)
+                    self.assertRegex(warnings[0], r"Notes need review: .*PPTX has 0")
 
 
 if __name__ == "__main__":
