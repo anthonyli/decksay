@@ -26,11 +26,11 @@ def init_project(target, title):
              "notes": "示例讲稿：替换为本次内容的收束与行动。", "cues": []},
         ],
     }
-    (source / "deck.json").write_text(json.dumps(deck, ensure_ascii=False, indent=2) + "\n")
+    (source / "deck.json").write_text(json.dumps(deck, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (source / "slides/opening.html").write_text(
-        f'<h1>{html.escape(title)}</h1><p>替换为本次内容，并按指定 PPT 模板调整视觉规范。</p>\n')
+        f'<h1>{html.escape(title)}</h1><p>替换为本次内容，并按指定 PPT 模板调整视觉规范。</p>\n', encoding="utf-8")
     (source / "slides/closing.html").write_text(
-        '<h1>下一步</h1><p>替换为具体结论与行动。</p><a href="{{jump:opening}}">回到开场</a>\n')
+        '<h1>下一步</h1><p>替换为具体结论与行动。</p><a href="{{jump:opening}}">回到开场</a>\n', encoding="utf-8")
     return target
 
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise build integrity and PPTX extraction without opening a browser or office app."""
 import json
+import os
 import re
 import subprocess
 import sys
@@ -70,6 +71,18 @@ class WorkflowChecks(unittest.TestCase):
         self.assertNotEqual(output.read_text(), changed)
         self.assertNotEqual(subprocess.run([sys.executable, script, str(self.project), "--check"],
                                           capture_output=True).returncode, 0)
+
+    def test_build_with_non_utf8_locale(self):
+        project = self.root / "ascii-locale"
+        env = dict(os.environ, LC_ALL="C", PYTHONUTF8="0", PYTHONCOERCECLOCALE="0")
+        for script, flags in [("init_project.py", ["--title", "Demo"]),
+                              ("build_html.py", []), ("build_html.py", ["--check"])]:
+            result = subprocess.run(
+                [sys.executable, Path(__file__).with_name(script), project, *flags],
+                env=env, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        output = (project / "dist/index.html").read_text(encoding="utf-8")
+        self.assertIn("下一步", output)
 
     def test_viewport_modes(self):
         def manifest():
